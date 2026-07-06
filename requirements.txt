@@ -1,0 +1,6 @@
+fastapi==0.139.0
+passlib==1.7.4
+python-jose==3.5.0
+python-multipart==0.0.32
+sqlmodel==0.0.39
+uvicorn==0.50.2
