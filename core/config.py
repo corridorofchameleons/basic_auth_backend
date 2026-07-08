@@ -11,9 +11,11 @@ class AppSettings(BaseSettings):
     refresh_token_expire_days: int = 7
     database_url: str = 'sqlite:///./test.db'
 
-    class Config:
-        env_file = '.env'
-        case_sensitive = False
+    model_config = {
+        "env_file": ".env",
+        "case_sensitive": False,
+        "extra": "ignore"
+    }
 
 @lru_cache
 def get_settings() -> AppSettings:

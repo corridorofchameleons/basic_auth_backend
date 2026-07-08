@@ -20,9 +20,9 @@ def _create_token(data: dict, expires_delta: timedelta) -> str:
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
     return encoded_jwt
 
-def create_access_token(subject: str) -> str:
+def create_access_token(subject: str, role: str = 'user') -> str:
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
-    to_encode_data = {'sub': subject}
+    to_encode_data = {'sub': subject, 'role': role}
     return _create_token(to_encode_data, expires_delta)
 
 def create_refresh_token(subject: str) -> tuple:
@@ -38,3 +38,10 @@ def create_refresh_token(subject: str) -> tuple:
     )
     jti = unverified_payload.get('jti')
     return token_str, jti
+
+def verify_jwt(token: str) -> dict | None:
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        return payload
+    except Exception:
+        return None
