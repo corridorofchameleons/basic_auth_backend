@@ -1,10 +1,12 @@
 from datetime import timedelta
-from typing import Optional, Tuple
 from uuid import uuid4
 
 import pendulum
 from jose import jwt
+from sqlmodel import Session, select
 
+from database.database import engine
+from models.token_blacklist import TokenBlackList
 from .config import get_settings
 
 settings = get_settings()
@@ -45,3 +47,21 @@ def verify_jwt(token: str) -> dict | None:
         return payload
     except Exception:
         return None
+
+async def verify_access_token(token: str):
+    payload = verify_jwt(token)
+    if not payload:
+        return None
+
+    jti = payload.get('jti')
+    if not jti:
+        return None
+
+    async with Session(engine) as session:
+        statement = select(TokenBlackList).where(TokenBlackList.jti == jti)
+        revoked = await session.exec(statement).first()
+
+        if revoked:
+            return None
+
+    return payload

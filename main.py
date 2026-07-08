@@ -1,16 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends
-from sqlmodel import Session
+from fastapi import FastAPI
 
-from database import engine, create_db_and_tables, get_session
+from database.database import create_db_and_tables
 
-def on_startup():
-    create_db_and_tables()
 
 @asynccontextmanager
 async def lifespan(app_: FastAPI):
-    on_startup()
+    await create_db_and_tables()
     yield
 
 app = FastAPI(lifespan=lifespan)
