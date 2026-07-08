@@ -4,10 +4,11 @@ from uuid import uuid4
 import pendulum
 from jose import jwt
 from sqlmodel import Session, select
+from fastapi import Response
 
 from database.database import engine
 from models.token_blacklist import TokenBlackList
-from .config import get_settings
+from core.config import get_settings
 
 settings = get_settings()
 
@@ -22,10 +23,9 @@ def _create_token(data: dict, expires_delta: timedelta) -> str:
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
     return encoded_jwt
 
-def create_access_token(subject: str, role: str = 'user') -> str:
+def create_access_token(data: dict) -> str:
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
-    to_encode_data = {'sub': subject, 'role': role}
-    return _create_token(to_encode_data, expires_delta)
+    return _create_token(data, expires_delta)
 
 def create_refresh_token(subject: str) -> tuple:
     expires_delta = timedelta(days=settings.refresh_token_expire_days)
@@ -65,3 +65,13 @@ async def verify_access_token(token: str):
             return None
 
     return payload
+
+def set_auth_cookies(
+        response: Response,
+        access_token: str,
+        refresh_token: str
+):
+    response.set_cookie(key="access_token", value=access_token, httponly=True,
+                        max_age=settings.access_token_expire_minutes * 60)
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, path="/auth/refresh",
+                        max_age=settings.refresh_token_expire_days * 86400)

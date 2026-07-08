@@ -11,7 +11,7 @@ settings = get_settings()
 
 
 def test_create_access_token(test_user):
-    token = create_access_token(subject=test_user.get('sub'), role=test_user.get('role'))
+    token = create_access_token(data=test_user)
 
     assert isinstance(token, str), 'токен не строка'
     assert len(token) > 50, 'токен коротковат'

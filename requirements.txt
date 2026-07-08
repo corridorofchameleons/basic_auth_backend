@@ -8,3 +8,4 @@ uvicorn==0.50.2
 python-dotenv==1.2.2
 pendulum==3.2.0
 aiosqlite==0.22.1
+argon2-cffi==25.1.0

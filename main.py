@@ -1,7 +1,6 @@
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
-
+from api.auth import router as auth_router
 from database.database import create_db_and_tables
 
 
@@ -11,7 +10,4 @@ async def lifespan(app_: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
-
-@app.get('/ping')
-async def ping():
-    return {'message': 'pong'}
+app.include_router(auth_router)
