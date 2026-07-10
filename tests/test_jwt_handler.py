@@ -5,7 +5,7 @@ from uuid import uuid4
 from jose import jwt
 
 from core.config import get_settings
-from core.jwt_handler import create_access_token, create_refresh_token, verify_jwt
+from core.jwt_handler import create_access_token, create_refresh_token, get_payload
 
 settings = get_settings()
 
@@ -48,7 +48,7 @@ def test_create_refresh_token(test_user):
 
 
 def test_verify_valid_token(valid_access_token, test_user):
-    payload = verify_jwt(token=valid_access_token)
+    payload = get_payload(token=valid_access_token)
 
     assert payload is not None, "Функция вернула None для валидного токена"
     assert isinstance(payload, dict), "Payload должен быть словарем"
@@ -58,12 +58,12 @@ def test_verify_valid_token(valid_access_token, test_user):
 
 
 def test_verify_invalid_token(invalid_access_token):
-    payload = verify_jwt(invalid_access_token)
+    payload = get_payload(invalid_access_token)
     assert payload is None, f"Для мусорной строки результат: {payload}"
 
 
 def test_verify_expired_token(expired_access_token):
-    payload = verify_jwt(token=expired_access_token)
+    payload = get_payload(token=expired_access_token)
 
     assert payload is None, (
         f"Токен протух, но верификация вернула данные: {payload}"
@@ -74,7 +74,7 @@ def test_verify_tampered_token(tampered_access_token):
     """
     Если сигнатура токена нарушена, verify должен вернуть None.
     """
-    payload = verify_jwt(token=tampered_access_token)
+    payload = get_payload(token=tampered_access_token)
 
     assert payload is None, "Подпись была подделана, но верификация вернула данные."
 
@@ -108,6 +108,6 @@ def test_verify_jwt_tampered_subject(valid_refresh_token):
 
     broken_token = f"{header}.{b64_payload}.{signature}"
 
-    result = verify_jwt(token=broken_token)
+    result = get_payload(token=broken_token)
 
     assert result is None, "Подпись нарушена, но токен считается валидным!"

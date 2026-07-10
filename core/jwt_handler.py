@@ -1,14 +1,13 @@
-from datetime import timedelta
+from datetime import timedelta, datetime, timezone
 from uuid import uuid4
 
 import pendulum
 from jose import jwt
-from sqlmodel import Session, select
 from fastapi import Response
+from sqlmodel.ext.asyncio.session import AsyncSession
 
-from database.database import engine
-from models.token_blacklist import TokenBlackList
 from core.config import get_settings
+from services.auth_services import is_jti_revoked, revoke_jti
 
 settings = get_settings()
 
@@ -41,30 +40,44 @@ def create_refresh_token(subject: str) -> tuple:
     jti = unverified_payload.get('jti')
     return token_str, jti
 
-def verify_jwt(token: str) -> dict | None:
+def get_payload(token: str) -> dict | None:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         return payload
     except Exception:
         return None
 
-async def verify_access_token(token: str):
-    payload = verify_jwt(token)
+async def verify_token(token: str, session: AsyncSession) -> dict | None:
+    payload = get_payload(token)
     if not payload:
+        return None
+
+    current_time = pendulum.now().int_timestamp
+    exp_timestamp = payload.get('exp')
+
+    if exp_timestamp is None or current_time >= exp_timestamp:
         return None
 
     jti = payload.get('jti')
     if not jti:
         return None
 
-    async with Session(engine) as session:
-        statement = select(TokenBlackList).where(TokenBlackList.jti == jti)
-        revoked = await session.exec(statement).first()
-
-        if revoked:
-            return None
+    revoked = await is_jti_revoked(jti, session)
+    if revoked:
+        return None
 
     return payload
+
+
+async def revoke_token(token: str, session: AsyncSession) -> None:
+    payload = get_payload(token)
+    jti = payload.get("jti")
+    if not jti:
+        return
+
+    expires_at = datetime.fromtimestamp(payload.get('exp'), tz=timezone.utc)
+    await revoke_jti(jti=jti, expires_at=expires_at, session=session)
+
 
 def set_auth_cookies(
         response: Response,
