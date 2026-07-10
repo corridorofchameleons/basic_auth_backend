@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Response, Request, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.user import User
+from models.user import User, UserRead
 from database.database import get_session
 from orm.users import delete_user_by_id
 from services.auth import can_delete_user, get_current_user
@@ -11,7 +11,7 @@ router = APIRouter(
     tags=['Users']
 )
 
-@router.delete('/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete('/delete/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
     user_id: int,
     session: AsyncSession = Depends(get_session),
@@ -21,3 +21,9 @@ async def delete_user(
         raise HTTPException(status_code=403, detail="Forbidden")
 
     await delete_user_by_id(user_id, session)
+
+
+@router.get('/me', status_code=status.HTTP_200_OK)
+async def get_me(current_user = Depends(get_current_user)):
+    profile_data = UserRead.model_validate(current_user)
+    return profile_data

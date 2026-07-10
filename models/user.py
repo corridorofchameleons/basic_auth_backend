@@ -18,8 +18,10 @@ class User(SQLModel, table=True):
 class UserBase(SQLModel):
     email: str
 
+
 class UserCreate(UserBase):
     password: str
+
 
 class UserRead(UserBase):
     id: int
