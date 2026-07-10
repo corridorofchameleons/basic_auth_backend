@@ -3,13 +3,13 @@ from uuid import uuid4
 
 import pendulum
 from jose import jwt
-from fastapi import Response
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.config import get_settings
-from services.auth_services import is_jti_revoked, revoke_jti
+from orm.jwt import is_jti_revoked, revoke_jti
 
 settings = get_settings()
+
 
 def _create_token(data: dict, expires_delta: timedelta) -> str:
     to_encode = data.copy()
@@ -22,9 +22,11 @@ def _create_token(data: dict, expires_delta: timedelta) -> str:
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
     return encoded_jwt
 
+
 def create_access_token(data: dict) -> str:
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
     return _create_token(data, expires_delta)
+
 
 def create_refresh_token(subject: str) -> tuple:
     expires_delta = timedelta(days=settings.refresh_token_expire_days)
@@ -40,12 +42,14 @@ def create_refresh_token(subject: str) -> tuple:
     jti = unverified_payload.get('jti')
     return token_str, jti
 
+
 def get_payload(token: str) -> dict | None:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         return payload
     except Exception:
         return None
+
 
 async def verify_token(token: str, session: AsyncSession) -> dict | None:
     payload = get_payload(token)
@@ -77,14 +81,3 @@ async def revoke_token(token: str, session: AsyncSession) -> None:
 
     expires_at = datetime.fromtimestamp(payload.get('exp'), tz=timezone.utc)
     await revoke_jti(jti=jti, expires_at=expires_at, session=session)
-
-
-def set_auth_cookies(
-        response: Response,
-        access_token: str,
-        refresh_token: str
-):
-    response.set_cookie(key="access_token", value=access_token, httponly=True,
-                        max_age=settings.access_token_expire_minutes * 60)
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, path="/auth/refresh",
-                        max_age=settings.refresh_token_expire_days * 86400)

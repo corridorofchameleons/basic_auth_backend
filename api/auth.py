@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Response, Request, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.jwt_handler import create_access_token, create_refresh_token, set_auth_cookies, get_payload, verify_token
-from core.security import verify_password
+from services.cookies import set_auth_cookies
+from services.jwt import create_access_token, create_refresh_token, verify_token, \
+    revoke_token
+from services.security import verify_password
 from database.database import get_session
 from models.user import UserCreate
-from services.auth_services import get_user_by_id, get_user_by_email, create_user, revoke_jti
+from orm.users import get_user_by_id, get_user_by_email, create_user
 
 router = APIRouter(
     prefix='/auth',
@@ -110,11 +112,11 @@ async def logout(
 ):
     access_token = request.cookies.get("access_token")
     if access_token:
-        await revoke_jti(access_token, session)
+        await revoke_token(access_token, session)
 
     refresh_token = request.cookies.get("refresh_token")
     if refresh_token:
-        await revoke_jti(refresh_token, session)
+        await revoke_token(refresh_token, session)
 
     set_auth_cookies(response, "", "")
 

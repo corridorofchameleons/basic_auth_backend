@@ -1,10 +1,9 @@
 import pytest
 from uuid import uuid4
 from datetime import timedelta
-from jose import jwt
 
 from core.config import get_settings
-from core.jwt_handler import _create_token, create_refresh_token
+from services.jwt import _create_token, create_refresh_token
 
 settings = get_settings()
 

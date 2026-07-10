@@ -5,7 +5,7 @@ from uuid import uuid4
 from jose import jwt
 
 from core.config import get_settings
-from core.jwt_handler import create_access_token, create_refresh_token, get_payload
+from services.jwt import create_access_token, create_refresh_token, get_payload
 
 settings = get_settings()
 

@@ -1,11 +1,8 @@
-from datetime import timezone, datetime
-
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import select, delete
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from core.security import hash_password
-from models.token_blacklist import TokenBlackList
+from services.security import hash_password
 from models.user import User, UserCreate
 
 
@@ -42,17 +39,7 @@ async def get_user_by_id(user_id: int, session: AsyncSession) -> User | None:
     return result.first()
 
 
-async def is_jti_revoked(jti: str, session: AsyncSession) -> bool:
-    stmt = select(TokenBlackList).where(TokenBlackList.jti == jti)
-    result = await session.exec(stmt)
-    return result.first() is not None
-
-
-async def revoke_jti(jti: str, expires_at: datetime, session: AsyncSession) -> None:
-    blacklisted_entry = TokenBlackList(
-        jti=jti,
-        expires_at=expires_at
-    )
-
-    session.add(blacklisted_entry)
+async def delete_user_by_id(user_id: int, session: AsyncSession) -> None:
+    statement = delete(User).where(User.id == user_id)
+    await session.exec(statement)
     await session.commit()
