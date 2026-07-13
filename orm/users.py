@@ -39,6 +39,13 @@ async def get_user_by_id(user_id: int, session: AsyncSession) -> User | None:
     return result.first()
 
 
+async def get_users_db(session: AsyncSession):
+    result = await session.exec(
+        select(User)
+    )
+    return result.all()
+
+
 async def delete_user_by_id(user_id: int, session: AsyncSession) -> None:
     statement = delete(User).where(User.id == user_id)
     await session.exec(statement)
