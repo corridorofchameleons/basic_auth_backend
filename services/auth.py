@@ -1,4 +1,4 @@
-from fastapi import Depends, Cookie, HTTPException, status
+from fastapi import Depends, Request, Cookie, HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from database.database import get_session
@@ -19,9 +19,11 @@ def can_delete_user(
 
 
 async def get_current_user(
+        request: Request,
         access_token: str = Cookie(default=None),  # Берем напрямую из заголовка "Cookie"
         session: AsyncSession = Depends(get_session)
 ):
+
     if not access_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 

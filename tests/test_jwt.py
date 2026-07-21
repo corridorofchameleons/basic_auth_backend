@@ -98,7 +98,7 @@ def test_verify_jwt_tampered_subject(valid_refresh_token):
     new_payload_str = json.dumps(payload_without_sig).encode()
     b64_payload = (
         base64.urlsafe_b64encode(new_payload_str)
-        .rstrip(b"=")  # Важно! Убираем паддинг '='
+        .rstrip(b"=")
         .decode('utf-8')
     )
 

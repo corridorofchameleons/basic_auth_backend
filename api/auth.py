@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Response, Request, Depends, HTTPException, status
+import json
+
+from fastapi import APIRouter, Response, Request, Depends, HTTPException, status, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from services.cookies import set_auth_cookies
@@ -32,12 +34,12 @@ async def register(
     }
 
 
-@router.post('/login', status_code=status.HTTP_200_OK)
+@router.post('/login')
 async def login(
         form_data: UserCreate,
-        response: Response,
         session: AsyncSession = Depends(get_session)
 ):
+
     user = await get_user_by_email(email=form_data.email, session=session)
 
     if not user or not verify_password(form_data.password, user.hashed_password):
@@ -55,22 +57,24 @@ async def login(
     access_token = create_access_token(data=token_data)
     refresh_token, _ = create_refresh_token(subject=str(user.id))
 
+    response = Response(
+        content=json.dumps({
+            'status': 'ok',
+            'access_token': access_token,
+            'refresh_token': refresh_token
+        }),
+        media_type='application/json'
+    )
     set_auth_cookies(response, access_token, refresh_token)
 
-    return {
-        'status': 'ok',
-        'access_token': access_token,
-        'refresh_token': refresh_token
-    }
+    return response
 
-@router.post('/refresh', status_code=status.HTTP_200_OK)
+
+@router.post('/refresh-token', status_code=status.HTTP_200_OK)
 async def refresh(
-        response: Response,
-        request: Request,
+        refresh_token: str = Cookie(default=None),
         session: AsyncSession = Depends(get_session)
 ):
-    refresh_token = request.cookies.get('refresh_token')
-
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Refresh token missing')
 
@@ -96,17 +100,22 @@ async def refresh(
 
     access_token = create_access_token(data=token_data)
 
+    response = Response(
+        content=json.dumps({
+            'status': 'ok',
+            'access_token': access_token,
+            'refresh_token': refresh_token
+        }),
+        media_type='application/json'
+    )
+
     set_auth_cookies(response, access_token, refresh_token)
 
-    return {
-        'status': 'ok',
-        'access_token': access_token,
-        'refresh_token': refresh_token
-    }
+    return response
+
 
 @router.post('/logout', status_code=status.HTTP_200_OK)
 async def logout(
-    response: Response,
     request: Request,
     session: AsyncSession = Depends(get_session)
 ):
@@ -118,6 +127,13 @@ async def logout(
     if refresh_token:
         await revoke_token(refresh_token, session)
 
-    set_auth_cookies(response, "", "")
+    # set_auth_cookies(response, "", "")
+    #
+    # return {"status": "ok"}
 
-    return {"status": "ok"}
+    response = Response()
+    response.delete_cookie('access_token')
+    response.delete_cookie('refresh_token')
+    # set_auth_cookies(response, '', '')
+
+    return response
